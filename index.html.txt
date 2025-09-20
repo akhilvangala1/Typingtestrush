@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Professional Typing Test</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Google AdSense Integration -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-0000000000000000" crossorigin="anonymous"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Top Ad Space - Fixed 100px height -->
+        <div class="top-ad-section">
+            <div class="ad-placeholder-top">
+                <div class="ad-content">
+                    <h4>Advertisement (728x90)</h4>
+                    <!-- Google AdSense - Top Leaderboard -->
+                    <ins class="adsbygoogle"
+                         style="display:inline-block;width:728px;height:90px"
+                         data-ad-client="ca-pub-0000000000000000"
+                         data-ad-slot="0000000000"></ins>
+                    <script>
+                         (adsbygoogle = window.adsbygoogle || []).push({});
+                    </script>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content Area -->
+        <div class="main-layout">
+            <!-- Left Ad Space - Fixed 180px width -->
+            <div class="left-ad-section">
+                <div class="ad-placeholder-left">
+                    <div class="ad-content">
+                        <h4>Ad (160x600)</h4>
+                        <!-- Google AdSense - Left Skyscraper -->
+                        <ins class="adsbygoogle"
+                             style="display:inline-block;width:160px;height:600px"
+                             data-ad-client="ca-pub-0000000000000000"
+                             data-ad-slot="0000000000"></ins>
+                        <script>
+                             (adsbygoogle = window.adsbygoogle || []).push({});
+                        </script>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Content Area - Remaining space -->
+            <div class="content-section">
+                <header class="header">
+                    <h1>Typing Test</h1>
+                    <p class="subtitle">Improve your typing speed and accuracy</p>
+                </header>
+
+                <div class="typing-controls">
+                    <div class="controls-row">
+                        <div class="control-group">
+                            <label class="form-label">Difficulty:</label>
+                            <div class="btn-group">
+                                <button class="btn btn--sm difficulty-btn active" data-difficulty="Easy">Easy</button>
+                                <button class="btn btn--sm difficulty-btn" data-difficulty="Medium">Medium</button>
+                                <button class="btn btn--sm difficulty-btn" data-difficulty="Hard">Hard</button>
+                            </div>
+                        </div>
+
+                        <div class="control-group">
+                            <label class="form-label">Duration:</label>
+                            <div class="btn-group">
+                                <button class="btn btn--sm duration-btn active" data-duration="60">1 min</button>
+                                <button class="btn btn--sm duration-btn" data-duration="180">3 min</button>
+                                <button class="btn btn--sm duration-btn" data-duration="300">5 min</button>
+                            </div>
+                        </div>
+
+                        <div class="control-group">
+                            <label class="checkbox-container">
+                                <input type="checkbox" id="numeric-mode" class="checkbox">
+                                <span class="checkmark"></span>
+                                Numeric Keypad Mode
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="action-controls">
+                        <button class="btn btn--primary" id="start-btn">Start Test</button>
+                        <button class="btn btn--secondary" id="reset-btn">Reset</button>
+                    </div>
+                </div>
+
+                <div class="typing-area-container">
+                    <div class="typing-area">
+                        <div class="timer-display">
+                            <span id="timer">01:00</span>
+                        </div>
+                        
+                        <div class="text-display" id="text-display">
+                            <p id="text-to-type">Click "Start Test" to begin your typing test. Select your preferred difficulty level and duration above.</p>
+                        </div>
+                        
+                        <div class="input-container">
+                            <textarea 
+                                id="typing-input" 
+                                class="form-control typing-input" 
+                                placeholder="Start typing here..."
+                                disabled
+                            ></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Live Stats Panel -->
+                    <div class="stats-panel">
+                        <div class="card">
+                            <div class="card__header">
+                                <h3>Live Statistics</h3>
+                            </div>
+                            <div class="card__body">
+                                <div class="stat-item">
+                                    <span class="stat-label">WPM:</span>
+                                    <span class="stat-value" id="live-wpm">0</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="stat-label">CPM:</span>
+                                    <span class="stat-value" id="live-cpm">0</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="stat-label">Accuracy:</span>
+                                    <span class="stat-value" id="live-accuracy">100%</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="stat-label">Errors:</span>
+                                    <span class="stat-value" id="live-errors">0</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="stat-label">Characters:</span>
+                                    <span class="stat-value" id="live-chars">0</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results Modal -->
+    <div id="results-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Test Results</h2>
+                <button class="btn btn--outline modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="results-grid">
+                    <div class="result-item">
+                        <div class="result-value" id="final-wpm">0</div>
+                        <div class="result-label">WPM</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-value" id="final-cpm">0</div>
+                        <div class="result-label">CPM</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-value" id="final-accuracy">0%</div>
+                        <div class="result-label">Accuracy</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-value" id="final-errors">0</div>
+                        <div class="result-label">Errors</div>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button class="btn btn--primary" id="start-new-test">Start New Test</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,483 @@
+// Typing Test Application JavaScript
+
+// Paragraph data
+const paragraphs = {
+  "Easy": [
+    "The sun rose above the small village and lit the path to the bakery.",
+    "Children laughed as they chased a bright red kite across the field.",
+    "A warm cup of tea helped her think more clearly during the morning rain.",
+    "The friendly dog wagged its tail when anyone came near.",
+    "She wrote a short note and slipped it into the book's pages.",
+    "Leaves fell in clusters, painting the sidewalk in orange and gold.",
+    "The old man whistled a tune while trimming the roses in the garden.",
+    "A soft breeze cooled the warm summer afternoon.",
+    "He placed the small key on the table and waited for the clock to strike nine.",
+    "They planned a picnic by the lake and invited all their neighbors."
+  ],
+  "Medium": [
+    "Despite the heavy clouds, the market bustled with vendors selling fresh fruit and spices.",
+    "Her notebook contained sketches, lists, and a long list of places to visit next spring.",
+    "The train arrived on time, and commuters flowed out into the station's bright foyer.",
+    "A gentle melody floated from the radio as people sipped coffee at the corner café.",
+    "He studied the map carefully, tracing a route through winding country roads.",
+    "The workshop filled with soft light as she shaped the clay into a new bowl.",
+    "They debated the plan until late, each offering small changes and clever tweaks.",
+    "An unexpected letter arrived, stamped from a friend living overseas.",
+    "Moments of silence were filled with the sound of rain tapping on the windowpane.",
+    "She practiced the piano piece slowly, listening for notes that needed polishing."
+  ],
+  "Hard": [
+    "In the research journal, he carefully outlined hypotheses, controlled variables, and detailed observations spanning several months.",
+    "Architectural plans revealed staircases that spiraled into hidden rooms illuminated by skylights.",
+    "The philosophical essay explored the tension between individual liberty and communal responsibility in modern society.",
+    "Technical documentation required precise language, diagrams, and exact numerical references to ensure reproducibility.",
+    "The expedition navigated treacherous passes, where weather could change fortunes in mere hours.",
+    "A complex algorithm optimized resource allocation across a distributed network of servers under variable load.",
+    "She translated ancient manuscripts, noting archaic idioms and rare grammatical constructions that resisted quick interpretation.",
+    "The court transcript recorded testimony that turned on subtle differences of phrasing and memory recall.",
+    "Economic indicators reflected shifting consumer confidence and changing fiscal policies over consecutive quarters.",
+    "An intricate mosaic of causes and effects linked historical events and their long-term cultural impacts."
+  ],
+  "Numeric": [
+    "1234 5678 9012 3456 7890 2468 1357 8024",
+    "9876 5432 1098 7654 3210 9753 8642 0159",
+    "2025 0918 1200 0100 0200 0300 0400 0500",
+    "5555 6666 7777 8888 9999 0000 1234 5432",
+    "3141 5926 5358 9793 2384 6264 3383 2795",
+    "1010 2020 3030 4040 5050 6060 7070 8080",
+    "9182 7364 5546 3728 1900 8765 4321 0987",
+    "2024 2025 2026 2027 2028 2029 2030 2031",
+    "8008 5318 0007 1234 3214 5674 6547 8909",
+    "0123 4567 8901 2345 6789 0123 4567 8901"
+  ]
+};
+
+// Global state
+let testState = {
+  difficulty: 'Easy',
+  duration: 60,
+  isNumericMode: false,
+  isRunning: false,
+  timeRemaining: 60,
+  currentText: '',
+  userInput: '',
+  errors: 0,
+  charactersTyped: 0,
+  timer: null,
+  startTime: null
+};
+
+// Utility functions
+function shuffleArray(array) {
+  const shuffled = [...array];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+}
+
+function generateText(difficulty, isNumeric) {
+  const textPool = isNumeric ? paragraphs.Numeric : paragraphs[difficulty];
+  const shuffled = shuffleArray(textPool);
+  return shuffled.slice(0, 5).join(' ');
+}
+
+function formatTime(seconds) {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+}
+
+function calculateStats() {
+  const elapsedTime = testState.duration - testState.timeRemaining;
+  const elapsedMinutes = Math.max(elapsedTime / 60, 0.01);
+  
+  if (elapsedTime <= 0 || testState.charactersTyped === 0) {
+    return { wpm: 0, cpm: 0, accuracy: 100 };
+  }
+  
+  const wpm = Math.round((testState.charactersTyped / 5) / elapsedMinutes);
+  const cpm = Math.round(testState.charactersTyped / elapsedMinutes);
+  const accuracy = Math.round(((testState.charactersTyped - testState.errors) / testState.charactersTyped) * 100);
+  
+  return { 
+    wpm: Math.max(0, wpm), 
+    cpm: Math.max(0, cpm), 
+    accuracy: Math.max(0, Math.min(100, accuracy)) 
+  };
+}
+
+function updateLiveStats() {
+  const stats = calculateStats();
+  
+  document.getElementById('live-wpm').textContent = stats.wpm;
+  document.getElementById('live-cpm').textContent = stats.cpm;
+  document.getElementById('live-accuracy').textContent = `${stats.accuracy}%`;
+  document.getElementById('live-errors').textContent = testState.errors;
+  document.getElementById('live-chars').textContent = testState.charactersTyped;
+}
+
+function updateTextDisplay() {
+  const textDisplay = document.getElementById('text-display');
+  if (!textDisplay || !testState.currentText) return;
+  
+  let html = '';
+  const text = testState.currentText;
+  const userInput = testState.userInput;
+  
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    let className = 'char';
+    
+    if (i < userInput.length) {
+      className += userInput[i] === char ? ' correct' : ' incorrect';
+    } else if (i === userInput.length && testState.isRunning) {
+      className += ' current';
+    }
+    
+    const displayChar = char === ' ' ? '&nbsp;' : char;
+    html += `<span class="${className}">${displayChar}</span>`;
+  }
+  
+  textDisplay.innerHTML = `<p>${html}</p>`;
+  
+  // Auto-scroll to current position
+  const currentSpan = textDisplay.querySelector('.current');
+  if (currentSpan) {
+    const container = textDisplay;
+    const spanTop = currentSpan.offsetTop;
+    const containerHeight = container.clientHeight;
+    const scrollTop = container.scrollTop;
+    
+    if (spanTop < scrollTop || spanTop > scrollTop + containerHeight - 50) {
+      container.scrollTop = Math.max(0, spanTop - containerHeight / 2);
+    }
+  }
+}
+
+function updateTimerDisplay() {
+  const timerElement = document.getElementById('timer');
+  const timeText = formatTime(Math.max(0, testState.timeRemaining));
+  timerElement.textContent = timeText;
+  
+  // Add warning classes
+  timerElement.className = '';
+  if (testState.timeRemaining <= 10 && testState.isRunning) {
+    timerElement.classList.add('timer-critical');
+  } else if (testState.timeRemaining <= 30 && testState.isRunning) {
+    timerElement.classList.add('timer-warning');
+  }
+}
+
+function startTest() {
+  // Get current settings
+  const difficultyBtn = document.querySelector('.difficulty-btn.active');
+  const durationBtn = document.querySelector('.duration-btn.active');
+  const numericMode = document.getElementById('numeric-mode');
+  
+  testState.difficulty = difficultyBtn ? difficultyBtn.dataset.difficulty : 'Easy';
+  testState.duration = durationBtn ? parseInt(durationBtn.dataset.duration) : 60;
+  testState.isNumericMode = numericMode ? numericMode.checked : false;
+  
+  // Reset test state
+  testState.timeRemaining = testState.duration;
+  testState.isRunning = true;
+  testState.userInput = '';
+  testState.errors = 0;
+  testState.charactersTyped = 0;
+  testState.startTime = Date.now();
+  
+  // Generate text
+  testState.currentText = generateText(testState.difficulty, testState.isNumericMode);
+  
+  // Update UI
+  const startBtn = document.getElementById('start-btn');
+  const typingInput = document.getElementById('typing-input');
+  
+  startBtn.textContent = 'Test Running...';
+  startBtn.disabled = true;
+  startBtn.classList.add('loading');
+  
+  typingInput.disabled = false;
+  typingInput.value = '';
+  typingInput.focus();
+  
+  // Update displays
+  updateTextDisplay();
+  updateLiveStats();
+  updateTimerDisplay();
+  
+  // Start timer
+  if (testState.timer) clearInterval(testState.timer);
+  
+  testState.timer = setInterval(() => {
+    if (testState.isRunning && testState.timeRemaining > 0) {
+      testState.timeRemaining--;
+      updateTimerDisplay();
+      updateLiveStats();
+      
+      if (testState.timeRemaining <= 0) {
+        endTest();
+      }
+    }
+  }, 1000);
+}
+
+function endTest() {
+  testState.isRunning = false;
+  
+  if (testState.timer) {
+    clearInterval(testState.timer);
+    testState.timer = null;
+  }
+  
+  // Update UI
+  const startBtn = document.getElementById('start-btn');
+  const typingInput = document.getElementById('typing-input');
+  
+  startBtn.textContent = 'Start Test';
+  startBtn.disabled = false;
+  startBtn.classList.remove('loading');
+  typingInput.disabled = true;
+  
+  // Show results
+  const stats = calculateStats();
+  document.getElementById('final-wpm').textContent = stats.wpm;
+  document.getElementById('final-cpm').textContent = stats.cpm;
+  document.getElementById('final-accuracy').textContent = `${stats.accuracy}%`;
+  document.getElementById('final-errors').textContent = testState.errors;
+  
+  // Show modal
+  document.getElementById('results-modal').classList.remove('hidden');
+}
+
+function resetTest() {
+  if (testState.timer) {
+    clearInterval(testState.timer);
+    testState.timer = null;
+  }
+  
+  testState.isRunning = false;
+  testState.timeRemaining = testState.duration;
+  testState.userInput = '';
+  testState.errors = 0;
+  testState.charactersTyped = 0;
+  testState.currentText = '';
+  testState.startTime = null;
+  
+  // Reset UI
+  const startBtn = document.getElementById('start-btn');
+  const typingInput = document.getElementById('typing-input');
+  const textDisplay = document.getElementById('text-display');
+  
+  startBtn.textContent = 'Start Test';
+  startBtn.disabled = false;
+  startBtn.classList.remove('loading');
+  typingInput.disabled = true;
+  typingInput.value = '';
+  
+  textDisplay.innerHTML = '<p>Click "Start Test" to begin your typing test. Select your preferred difficulty level and duration above.</p>';
+  textDisplay.scrollTop = 0;
+  
+  // Reset displays
+  updateTimerDisplay();
+  document.getElementById('live-wpm').textContent = '0';
+  document.getElementById('live-cpm').textContent = '0';
+  document.getElementById('live-accuracy').textContent = '100%';
+  document.getElementById('live-errors').textContent = '0';
+  document.getElementById('live-chars').textContent = '0';
+  
+  // Close modal
+  document.getElementById('results-modal').classList.add('hidden');
+}
+
+function handleTyping(event) {
+  if (!testState.isRunning) return;
+  
+  const input = event.target.value;
+  testState.userInput = input;
+  testState.charactersTyped = input.length;
+  
+  // Count errors
+  testState.errors = 0;
+  for (let i = 0; i < input.length && i < testState.currentText.length; i++) {
+    if (input[i] !== testState.currentText[i]) {
+      testState.errors++;
+    }
+  }
+  
+  // Extend text if needed
+  if (input.length > testState.currentText.length * 0.8) {
+    const additionalText = generateText(testState.difficulty, testState.isNumericMode);
+    testState.currentText += ' ' + additionalText;
+  }
+  
+  updateTextDisplay();
+  updateLiveStats();
+  
+  // Check if test should end early (completed text)
+  if (input.length >= testState.currentText.length) {
+    endTest();
+  }
+}
+
+// Event listeners setup
+function setupEventListeners() {
+  // Start button
+  document.getElementById('start-btn').addEventListener('click', startTest);
+  
+  // Reset button
+  document.getElementById('reset-btn').addEventListener('click', resetTest);
+  
+  // Typing input
+  const typingInput = document.getElementById('typing-input');
+  typingInput.addEventListener('input', handleTyping);
+  typingInput.addEventListener('blur', () => {
+    if (testState.isRunning) {
+      setTimeout(() => typingInput.focus(), 10);
+    }
+  });
+  
+  // Difficulty buttons
+  document.querySelectorAll('.difficulty-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      if (!testState.isRunning) {
+        document.querySelectorAll('.difficulty-btn').forEach(b => b.classList.remove('active'));
+        e.target.classList.add('active');
+        testState.difficulty = e.target.dataset.difficulty;
+      }
+    });
+  });
+  
+  // Duration buttons
+  document.querySelectorAll('.duration-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      if (!testState.isRunning) {
+        document.querySelectorAll('.duration-btn').forEach(b => b.classList.remove('active'));
+        e.target.classList.add('active');
+        
+        const duration = parseInt(e.target.dataset.duration);
+        testState.duration = duration;
+        testState.timeRemaining = duration;
+        updateTimerDisplay();
+      }
+    });
+  });
+  
+  // Modal events
+  const modalClose = document.querySelector('.modal-close');
+  if (modalClose) {
+    modalClose.addEventListener('click', () => {
+      document.getElementById('results-modal').classList.add('hidden');
+    });
+  }
+  
+  const startNewTest = document.getElementById('start-new-test');
+  if (startNewTest) {
+    startNewTest.addEventListener('click', () => {
+      document.getElementById('results-modal').classList.add('hidden');
+      resetTest();
+    });
+  }
+  
+  document.getElementById('results-modal').addEventListener('click', (e) => {
+    if (e.target.id === 'results-modal') {
+      document.getElementById('results-modal').classList.add('hidden');
+    }
+  });
+  
+  // Keyboard shortcuts
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      const modal = document.getElementById('results-modal');
+      if (!modal.classList.contains('hidden')) {
+        modal.classList.add('hidden');
+      } else if (testState.isRunning) {
+        resetTest();
+      }
+    }
+    
+    // Prevent certain key combinations that might cause page scrolling
+    if ((e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'PageUp' || e.key === 'PageDown') && !e.target.classList.contains('text-display')) {
+      e.preventDefault();
+    }
+  });
+  
+  // Prevent page scrolling
+  document.addEventListener('wheel', (e) => {
+    if (!e.target.closest('.text-display')) {
+      e.preventDefault();
+    }
+  });
+  
+  // Prevent context menu on ads
+  document.querySelectorAll('.ad-placeholder-top, .ad-placeholder-left').forEach(ad => {
+    ad.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+    });
+  });
+}
+
+// Initialize AdSense (placeholder)
+function initializeAdSense() {
+  // AdSense initialization would go here
+  // For now, we'll just ensure the ad containers are properly sized
+  const topAd = document.querySelector('.ad-placeholder-top');
+  const leftAd = document.querySelector('.ad-placeholder-left');
+  
+  if (topAd) {
+    topAd.style.minHeight = '90px';
+    topAd.style.maxHeight = '90px';
+  }
+  
+  if (leftAd) {
+    leftAd.style.minHeight = '600px';
+    leftAd.style.maxHeight = '600px';
+  }
+}
+
+// Prevent any form of page expansion
+function preventPageExpansion() {
+  // Prevent default scroll behavior
+  document.body.style.overflow = 'hidden';
+  document.documentElement.style.overflow = 'hidden';
+  
+  // Lock viewport
+  const viewport = document.querySelector('meta[name="viewport"]');
+  if (viewport) {
+    viewport.setAttribute('content', 'width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0, minimum-scale=1.0');
+  }
+  
+  // Prevent touch scrolling on mobile
+  document.addEventListener('touchmove', (e) => {
+    if (!e.target.closest('.text-display')) {
+      e.preventDefault();
+    }
+  }, { passive: false });
+}
+
+// Initialize application
+function initApp() {
+  preventPageExpansion();
+  setupEventListeners();
+  initializeAdSense();
+  resetTest();
+  
+  // Ensure focus on typing input when clicking anywhere in typing area
+  const typingArea = document.querySelector('.typing-area');
+  if (typingArea) {
+    typingArea.addEventListener('click', () => {
+      if (testState.isRunning) {
+        document.getElementById('typing-input').focus();
+      }
+    });
+  }
+}
+
+// Start the application
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initApp);
+} else {
+  initApp();
+}
